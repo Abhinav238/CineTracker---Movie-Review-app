@@ -89,7 +89,7 @@ async function logout() {
 
 function card(movie) {
   const poster = movie.Poster && movie.Poster !== "N/A" ? movie.Poster : "";
-  return `<article class="movie-card"><div class="movie-image">${poster ? `<img src="${escapeHtml(poster)}" alt="${escapeHtml(movie.Title)} poster" onerror="this.remove();this.parentElement.classList.add('poster-unavailable')">` : ""}</div><div class="movie-info"><h3 class="movie-title">${escapeHtml(movie.Title)}</h3><p class="movie-year">${escapeHtml(movie.Year || "Saved movie")}</p><div class="card-buttons"><button class="wishlist-btn" type="button" data-wish-id="${escapeHtml(movie.imdbID)}" data-title="${escapeHtml(movie.Title)}" data-poster="${escapeHtml(poster)}"><i class="far fa-heart"></i> Wishlist</button><button class="details-btn" type="button" data-details-id="${escapeHtml(movie.imdbID)}"><i class="fas fa-info-circle"></i> Details</button></div></div></article>`;
+  return `<article class="movie-card"><div class="movie-image">${poster ? `<img src="${escapeHtml(poster)}" alt="${escapeHtml(movie.Title)} poster" onerror="this.remove();this.parentElement.classList.add('poster-unavailable')">` : ""}</div><div class="movie-info"><h3 class="movie-title">${escapeHtml(movie.Title)}</h3><p class="movie-year">${escapeHtml(movie.Year || "Saved movie")}</p><div class="card-buttons"><button class="wishlist-btn" type="button" data-wish-id="${escapeHtml(movie.imdbID)}" data-title="${escapeHtml(movie.Title)}" data-poster="${escapeHtml(poster)}"><i class="far fa-bookmark"></i> Watchlist</button><button class="review-btn" type="button" data-diary-id="${escapeHtml(movie.imdbID)}" data-title="${escapeHtml(movie.Title)}" data-poster="${escapeHtml(poster)}"><i class="fas fa-book-open"></i> Diary</button><button class="details-btn" type="button" data-favorite-id="${escapeHtml(movie.imdbID)}" data-title="${escapeHtml(movie.Title)}" data-poster="${escapeHtml(poster)}" aria-label="Toggle favorite"><i class="far fa-star"></i></button><button class="details-btn" type="button" data-details-id="${escapeHtml(movie.imdbID)}" aria-label="View details"><i class="fas fa-info-circle"></i></button></div></div></article>`;
 }
 async function searchMovies(query) {
   const output = $("movieResults"); output.innerHTML = ""; switchTab("movieResults"); loading(true, "Searching movies…");
@@ -123,6 +123,38 @@ async function toggleWishlist(movieId, movieTitle, posterUrl, button) {
   finally { if (button) button.disabled = false; }
 }
 
+async function toggleFavorite(movieId, movieTitle, posterUrl, button) {
+  if (!state.user) { showAlert("Log in to add favorites.", "error"); showLoginForm(); return; }
+  if (button) button.disabled = true;
+  try {
+    const res = await api("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId, movieTitle, posterUrl: posterUrl || null }) }), data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+    showAlert(data.status === "added" ? "Added to favorites." : "Removed from favorites.", data.status === "added" ? "success" : "info");
+    if ($("favoritesContent").classList.contains("active")) fetchFavorites();
+  } catch (err) { showAlert(err.message || "Could not update favorites.", "error"); }
+  finally { if (button) button.disabled = false; }
+}
+
+async function fetchWatched() {
+  const output = $("watchedContent");
+  if (!state.user) { output.innerHTML = '<div class="no-results"><i class="fas fa-user-lock"></i><p>Sign in to keep a movie diary.</p><button class="auth-btn" type="button" onclick="showLoginForm()">Log in</button></div>'; return; }
+  output.innerHTML = '<div class="no-results"><div class="spinner"></div><p>Loading your movie diary…</p></div>';
+  try {
+    const res = await api("/api/watched"), data = await res.json(); if (!res.ok) throw new Error();
+    output.innerHTML = data.watched?.length ? data.watched.map(movie => `<article class="movie-card"><div class="movie-image">${movie.movie_poster ? `<img src="${escapeHtml(movie.movie_poster)}" alt="${escapeHtml(movie.movie_title)} poster">` : ""}</div><div class="movie-info"><h3 class="movie-title">${escapeHtml(movie.movie_title)}</h3><p class="movie-year">Watched ${escapeHtml(movie.watched_on)} · ${"★".repeat(movie.rating)}${"☆".repeat(5 - movie.rating)}</p>${movie.review_text ? `<p class="review-content">${escapeHtml(movie.review_text)}</p>` : ""}<div class="card-buttons"><button class="details-btn" type="button" data-details-id="${escapeHtml(movie.movie_id)}">Details</button><button class="remove-btn" type="button" data-delete-watched="${movie.id}">Remove</button></div></div></article>`).join("") : '<div class="no-results"><i class="fas fa-book-open"></i><p>Your movie diary is empty. Add a movie you have watched to start remembering it.</p></div>';
+  } catch { output.innerHTML = '<div class="no-results"><i class="fas fa-exclamation-circle"></i><p>We could not load your movie diary.</p></div>'; }
+}
+
+async function fetchFavorites() {
+  const output = $("favoritesContent");
+  if (!state.user) { output.innerHTML = '<div class="no-results"><i class="fas fa-user-lock"></i><p>Sign in to save favorites.</p><button class="auth-btn" type="button" onclick="showLoginForm()">Log in</button></div>'; return; }
+  output.innerHTML = '<div class="no-results"><div class="spinner"></div><p>Loading favorites…</p></div>';
+  try {
+    const res = await api("/api/favorites"), data = await res.json(); if (!res.ok) throw new Error();
+    output.innerHTML = data.favorites?.length ? data.favorites.map(movie => card({ imdbID: movie.movie_id, Title: movie.movie_title, Poster: movie.movie_poster })).join("") : '<div class="no-results"><i class="far fa-star"></i><p>No favorites yet. Star the movies you love.</p></div>';
+  } catch { output.innerHTML = '<div class="no-results"><i class="fas fa-exclamation-circle"></i><p>We could not load favorites.</p></div>'; }
+}
+
 async function showMovieDetails(movieId) {
   $("movieDetailContent").innerHTML = '<div class="no-results"><div class="spinner"></div><p>Loading movie details…</p></div>'; $("movieModal").classList.remove("hidden");
   try {
@@ -149,6 +181,28 @@ function openReviewForm(movieId) {
   $("reviewMovieId").value = movieId; $("ratingValue").value = "0"; $("reviewText").value = ""; $("ratingDescription").textContent = "Choose a rating";
   document.querySelectorAll("#reviewForm .stars button").forEach(el => el.classList.remove("active")); $("reviewModal").classList.remove("hidden");
 }
+function openDiaryForm(movieId, movieTitle, posterUrl) {
+  if (!state.user) { showAlert("Log in to add a movie to your diary.", "error"); showLoginForm(); return; }
+  $("diaryMovieId").value = movieId; $("diaryMovieTitle").value = movieTitle; $("diaryMoviePoster").value = posterUrl || "";
+  $("watchedOn").value = new Date().toISOString().slice(0, 10); $("diaryRating").value = "0"; $("diaryReviewText").value = ""; $("diaryRatingDescription").textContent = "Choose a rating";
+  document.querySelectorAll("#diaryStars button").forEach(el => el.classList.remove("active")); $("diaryModal").classList.remove("hidden");
+}
+function closeDiaryModal() { $("diaryModal").classList.add("hidden"); }
+async function saveDiaryEntry(event) {
+  event.preventDefault();
+  const rating = Number($("diaryRating").value);
+  if (!rating) return showAlert("Choose a rating from 1 to 5.", "error");
+  try {
+    const res = await api("/api/watched", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId: $("diaryMovieId").value, movieTitle: $("diaryMovieTitle").value, posterUrl: $("diaryMoviePoster").value, watchedOn: $("watchedOn").value, rating, reviewText: $("diaryReviewText").value }) }), data = await res.json();
+    if (!res.ok) throw new Error(data.message); closeDiaryModal(); showAlert("Saved to your movie diary.", "success"); if ($("watchedContent").classList.contains("active")) fetchWatched();
+  } catch (err) { showAlert(err.message || "Could not save this diary entry.", "error"); }
+}
+async function deleteWatched(id) {
+  try {
+    const res = await api(`/api/watched/${id}`, { method: "DELETE" }), data = await res.json(); if (!res.ok) throw new Error(data.message);
+    showAlert("Diary entry removed.", "info"); fetchWatched();
+  } catch (err) { showAlert(err.message || "Could not remove this entry.", "error"); }
+}
 function closeNewReviewModal() { $("reviewModal").classList.add("hidden"); }
 function closeReviewDialogs() { $("editReviewModal").classList.add("hidden"); $("deleteReviewModal").classList.add("hidden"); }
 async function submitReview(event) {
@@ -169,15 +223,19 @@ async function confirmDeleteReview() {
 }
 function showHomePage() { hideAuth(); switchTab("homeContent"); }
 function showWishlist() { hideAuth(); switchTab("wishlistContent"); fetchWishlist(); }
+function showWatched() { hideAuth(); switchTab("watchedContent"); fetchWatched(); }
+function showFavorites() { hideAuth(); switchTab("favoritesContent"); fetchFavorites(); }
 
 document.addEventListener("DOMContentLoaded", () => {
   $("searchButton").addEventListener("click", () => { const query = $("searchBox").value.trim(); query ? searchMovies(query) : showAlert("Enter a movie title to search.", "error"); });
   $("searchBox").addEventListener("keydown", e => { if (e.key === "Enter") $("searchButton").click(); });
   $("loginButton").addEventListener("click", showLoginForm); $("signupButton").addEventListener("click", showSignupForm); $("logoutButton").addEventListener("click", logout); $("switchToSignup").addEventListener("click", showSignupForm); $("switchToLogin").addEventListener("click", showLoginForm);
   $("loginFormElement").addEventListener("submit", login); $("signupFormElement").addEventListener("submit", signup); $("homeButton").addEventListener("click", showHomePage); $("wishlistButton").addEventListener("click", showWishlist); $("reviewForm").addEventListener("submit", submitReview);
-  document.querySelectorAll(".tab-btn").forEach(el => el.addEventListener("click", () => el.dataset.tab === "wishlistContent" ? showWishlist() : switchTab(el.dataset.tab)));
+  document.querySelectorAll(".tab-btn").forEach(el => el.addEventListener("click", () => ({ wishlistContent: showWishlist, watchedContent: showWatched, favoritesContent: showFavorites }[el.dataset.tab] || (() => switchTab(el.dataset.tab)))()));
   document.querySelectorAll("#reviewForm .stars button").forEach(el => el.addEventListener("click", () => { const rating = Number(el.dataset.rating); $("ratingValue").value = rating; $("ratingDescription").textContent = `${rating} out of 5`; document.querySelectorAll("#reviewForm .stars button").forEach(star => star.classList.toggle("active", Number(star.dataset.rating) <= rating)); }));
-  document.addEventListener("click", e => { const wish = e.target.closest("[data-wish-id]"), details = e.target.closest("[data-details-id]"); if (wish) toggleWishlist(wish.dataset.wishId, wish.dataset.title, wish.dataset.poster, wish); if (details) showMovieDetails(details.dataset.detailsId); });
+  $("diaryForm").addEventListener("submit", saveDiaryEntry);
+  document.querySelectorAll("#diaryStars button").forEach(el => el.addEventListener("click", () => { const rating = Number(el.dataset.rating); $("diaryRating").value = rating; $("diaryRatingDescription").textContent = `${rating} out of 5`; document.querySelectorAll("#diaryStars button").forEach(star => star.classList.toggle("active", Number(star.dataset.rating) <= rating)); }));
+  document.addEventListener("click", e => { const wish = e.target.closest("[data-wish-id]"), favorite = e.target.closest("[data-favorite-id]"), diary = e.target.closest("[data-diary-id]"), details = e.target.closest("[data-details-id]"), removeWatched = e.target.closest("[data-delete-watched]"); if (wish) toggleWishlist(wish.dataset.wishId, wish.dataset.title, wish.dataset.poster, wish); if (favorite) toggleFavorite(favorite.dataset.favoriteId, favorite.dataset.title, favorite.dataset.poster, favorite); if (diary) openDiaryForm(diary.dataset.diaryId, diary.dataset.title, diary.dataset.poster); if (details) showMovieDetails(details.dataset.detailsId); if (removeWatched) deleteWatched(removeWatched.dataset.deleteWatched); });
   document.querySelectorAll(".close-modal").forEach(el => el.addEventListener("click", () => el.closest(".modal").classList.add("hidden"))); window.addEventListener("click", e => { if (e.target.classList.contains("modal")) e.target.classList.add("hidden"); });
   $("darkModeToggle").addEventListener("click", () => { document.body.classList.toggle("dark-mode"); localStorage.setItem("darkMode", document.body.classList.contains("dark-mode")); }); document.body.classList.toggle("dark-mode", localStorage.getItem("darkMode") === "true");
   recommendations(); checkAuth();

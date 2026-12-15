@@ -28,6 +28,7 @@ coverage/
 # Database exports and local data
 *.sql
 !backend/schema.sql
+!backend/migrations/*.sql
 *.sqlite
 *.sqlite3
 

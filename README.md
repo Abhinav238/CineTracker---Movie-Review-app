@@ -70,7 +70,13 @@ Create the database and tables by running the included schema from the project r
 mysql -u root -p < backend/schema.sql
 ```
 
-This creates the `cinetracker` database along with `users`, `wishlist`, and `reviews`. It also adds foreign keys that remove a user's wishlist items and reviews when that user is deleted.
+This creates the `cinetracker` database along with `users`, `wishlist`, `reviews`, `watched_movies`, and `favorites`. Its foreign keys remove a user's related data when that user is deleted.
+
+For a database that already exists, run the movie-diary migration once:
+
+```bash
+mysql -u root -p cinetracker < backend/migrations/002_movie_diary.sql
+```
 
 ### 4. Start the API
 
@@ -97,6 +103,9 @@ Serve the `frontend` folder with a local static server, such as the VS Code Live
 | `DELETE` | `/api/wishlist/:movieId` | Remove a wishlist item |
 | `GET/POST` | `/api/reviews/:movieId` and `/api/reviews` | Read or create reviews |
 | `PUT/DELETE` | `/api/reviews/:reviewId` | Edit or delete your review |
+| `GET/POST` | `/api/watched` | Read or save a movie-diary entry |
+| `DELETE` | `/api/watched/:id` | Remove a diary entry |
+| `GET/POST` | `/api/favorites` | Read or toggle favorites |
 
 ## Git hygiene
 

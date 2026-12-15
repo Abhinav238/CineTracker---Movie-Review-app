@@ -11,6 +11,7 @@ dotenv.config();
 const authRoutes = require("./routes/authRoutes");
 const wishlistRoutes = require("./routes/wishlistRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
+const diaryRoutes = require("./routes/diaryRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -47,6 +48,7 @@ app.use(cookieParser());
 app.use("/api", authRoutes);
 app.use("/api", wishlistRoutes);
 app.use("/api", reviewRoutes);
+app.use("/api", diaryRoutes);
 
 app.use((err, req, res, next) => {
     if (err.message === "Origin not allowed by CORS") {

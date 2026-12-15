@@ -16,7 +16,7 @@
         </div>
         <div class="nav-links">
             <button id="homeButton" class="active"><i class="fas fa-home"></i> Home</button>
-            <button id="wishlistButton"><i class="fas fa-heart"></i> Wishlist</button>
+            <button id="wishlistButton"><i class="fas fa-list"></i> My Lists</button>
             <button id="darkModeToggle"><i class="fas fa-moon"></i></button>
         </div>
         <div class="auth-buttons">
@@ -89,7 +89,9 @@
             <div class="tabs-container">
                 <button class="tab-btn active" data-tab="homeContent">Recommendations</button>
                 <button class="tab-btn" data-tab="movieResults">Search Results</button>
-                <button class="tab-btn" data-tab="wishlistContent">My Wishlist</button>
+                <button class="tab-btn" data-tab="wishlistContent">Watchlist</button>
+                <button class="tab-btn" data-tab="watchedContent">Watched</button>
+                <button class="tab-btn" data-tab="favoritesContent">Favorites</button>
             </div>
 
             <div id="loadingSpinner" class="hidden">
@@ -109,6 +111,8 @@
             </div>
             <div class="tab-content" id="movieResults"></div>
             <div class="tab-content" id="wishlistContent"></div>
+            <div class="tab-content" id="watchedContent"></div>
+            <div class="tab-content" id="favoritesContent"></div>
 
             <!-- Movie Detail Modal -->
             <div id="movieModal" class="modal hidden">
@@ -149,6 +153,30 @@
                             <button class="dialog-cancel" type="button" onclick="closeNewReviewModal()">Cancel</button>
                             <button type="submit" class="submit-review-btn">Publish review</button>
                         </div>
+                    </form>
+                </div>
+            </div>
+
+            <div id="diaryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="diaryTitle">
+                <div class="modal-content review-dialog new-review-dialog">
+                    <button class="dialog-close" type="button" onclick="closeDiaryModal()" aria-label="Close">&times;</button>
+                    <div class="dialog-icon edit-dialog-icon"><i class="fas fa-book-open"></i></div>
+                    <h2 id="diaryTitle">Add to movie diary</h2>
+                    <p>Log when you watched it and what you thought.</p>
+                    <form id="diaryForm">
+                        <input type="hidden" id="diaryMovieId">
+                        <input type="hidden" id="diaryMovieTitle">
+                        <input type="hidden" id="diaryMoviePoster">
+                        <div class="form-group"><label for="watchedOn">Watched on</label><input type="date" id="watchedOn" required></div>
+                        <div class="rating-container">
+                            <div class="rating-heading"><label>Your rating</label><span id="diaryRatingDescription">Choose a rating</span></div>
+                            <div class="stars" id="diaryStars" role="radiogroup" aria-label="Diary rating">
+                                <button type="button" aria-label="1 star" data-rating="1"><i class="fas fa-star"></i></button><button type="button" aria-label="2 stars" data-rating="2"><i class="fas fa-star"></i></button><button type="button" aria-label="3 stars" data-rating="3"><i class="fas fa-star"></i></button><button type="button" aria-label="4 stars" data-rating="4"><i class="fas fa-star"></i></button><button type="button" aria-label="5 stars" data-rating="5"><i class="fas fa-star"></i></button>
+                            </div>
+                            <input type="hidden" id="diaryRating" value="0">
+                        </div>
+                        <div class="form-group"><label for="diaryReviewText">Notes (optional)</label><textarea id="diaryReviewText" rows="4" placeholder="A favorite scene, a quick thought, or anything you want to remember."></textarea></div>
+                        <div class="dialog-actions"><button class="dialog-cancel" type="button" onclick="closeDiaryModal()">Cancel</button><button type="submit" class="submit-review-btn">Save entry</button></div>
                     </form>
                 </div>
             </div>
