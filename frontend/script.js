@@ -4,6 +4,24 @@ const BASE_URL = window.location.hostname
     ? `http://${window.location.hostname}:5000`
     : "http://localhost:5000";
 
+const SESSION_TOKEN_KEY = "cineTrackerSessionToken";
+const nativeFetch = window.fetch.bind(window);
+
+// Add the tab-specific token to API calls. sessionStorage is not shared with
+// other tabs, which keeps separate account sessions independent.
+window.fetch = (resource, options = {}) => {
+    const requestUrl = typeof resource === "string" ? resource : resource.url;
+    if (!requestUrl?.startsWith(`${BASE_URL}/api/`)) {
+        return nativeFetch(resource, options);
+    }
+
+    const headers = new Headers(options.headers || {});
+    const token = sessionStorage.getItem(SESSION_TOKEN_KEY);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    return nativeFetch(resource, { ...options, headers });
+};
+
 
 document.addEventListener("DOMContentLoaded", function () {
     // API Keys and Base URLs
@@ -152,6 +170,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Authentication Functions
     function checkAuthStatus() {
+        // A blank tab starts signed out instead of inheriting another tab's
+        // cookie-based session.
+        if (!sessionStorage.getItem(SESSION_TOKEN_KEY)) {
+            updateUIForLoggedOutUser();
+            return;
+        }
+
         showLoading();
         fetch(`${BASE_URL}/api/auth-status`, { credentials: "include" })
             .then(response => response.json())
@@ -197,6 +222,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 hideLoading();
                 
                 if (data.message === "Login successful") {
+                    sessionStorage.setItem(SESSION_TOKEN_KEY, data.token);
                     currentUser = data.user;
                     updateUIForLoggedInUser();
                     hideAuthForms();
@@ -265,6 +291,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function logoutUser() {
+        sessionStorage.removeItem(SESSION_TOKEN_KEY);
         fetch(`${BASE_URL}/api/logout`, {
             method: "POST",
             credentials: "include"

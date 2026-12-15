@@ -2,7 +2,10 @@
 const jwt = require("jsonwebtoken");
 
 function authenticate(req, res, next) {
-    const token = req.cookies.token;
+    const authorization = req.get("authorization");
+    const token = authorization?.startsWith("Bearer ")
+        ? authorization.slice(7)
+        : req.cookies.token;
 
     if (!token) return res.status(401).json({ message: "Not authenticated" });
 

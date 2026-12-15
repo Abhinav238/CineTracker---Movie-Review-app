@@ -39,7 +39,10 @@ exports.login = (req, res) => {
             secure: false    // ✅ Set to true if using HTTPS
           });
           
-        res.json({ message: "Login successful", user: { id: user.id, username: user.username } });
+        // The frontend stores this token in sessionStorage. Unlike a cookie,
+        // sessionStorage is isolated to each browser tab, so different tabs
+        // can stay signed in as different users.
+        res.json({ message: "Login successful", token, user: { id: user.id, username: user.username } });
     });
 };
 
@@ -53,7 +56,10 @@ exports.logout = (req, res) => {
 };
 
 exports.checkStatus = (req, res) => {
-    const token = req.cookies.token;
+    const authorization = req.get("authorization");
+    const token = authorization?.startsWith("Bearer ")
+        ? authorization.slice(7)
+        : req.cookies.token;
     if (!token) return res.json({ authenticated: false });
 
     try {
