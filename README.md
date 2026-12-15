@@ -17,7 +17,7 @@ CineTracker is a full-stack movie discovery app. Browse rotating movie recommend
 - Frontend: HTML, CSS, and vanilla JavaScript
 - Backend: Node.js and Express
 - Database: MySQL
-- Authentication: JSON Web Tokens stored in HTTP-only cookies
+- Authentication: JSON Web Tokens stored per browser tab for independent sessions
 - Movie data: [OMDb API](https://www.omdbapi.com/)
 
 ## Project structure
@@ -64,7 +64,13 @@ SESSION_SECRET=replace_with_another_long_random_value
 
 ### 3. Prepare MySQL
 
-Create a MySQL database named `cinetracker` and add tables for users, wishlists, and reviews. The application expects the review table to include an `id`, `user_id`, `movie_id`, `rating`, `review_text`, and `created_at` column.
+Create the database and tables by running the included schema from the project root:
+
+```bash
+mysql -u root -p < backend/schema.sql
+```
+
+This creates the `cinetracker` database along with `users`, `wishlist`, and `reviews`. It also adds foreign keys that remove a user's wishlist items and reviews when that user is deleted.
 
 ### 4. Start the API
 

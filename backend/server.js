@@ -48,6 +48,14 @@ app.use("/api", authRoutes);
 app.use("/api", wishlistRoutes);
 app.use("/api", reviewRoutes);
 
+app.use((err, req, res, next) => {
+    if (err.message === "Origin not allowed by CORS") {
+        return res.status(403).json({ message: "This site is not allowed to access the API." });
+    }
+    console.error("Unhandled API error:", err);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+});
+
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });

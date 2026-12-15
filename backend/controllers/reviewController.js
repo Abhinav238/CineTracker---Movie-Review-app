@@ -2,7 +2,9 @@
 const db = require("../models/db");
 
 exports.submitReview = (req, res) => {
-    const { movieId, rating, reviewText } = req.body;
+    const movieId = typeof req.body.movieId === "string" ? req.body.movieId.trim() : "";
+    const { rating } = req.body;
+    const reviewText = typeof req.body.reviewText === "string" ? req.body.reviewText.trim() : "";
     const numericRating = Number(rating);
 
     if (!movieId || !Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
@@ -11,7 +13,7 @@ exports.submitReview = (req, res) => {
 
     db.query(
         "INSERT INTO reviews (user_id, movie_id, rating, review_text) VALUES (?, ?, ?, ?)",
-        [req.user.id, movieId, numericRating, reviewText || ""],
+        [req.user.id, movieId, numericRating, reviewText],
         (err) => {
             if (err) {
                 console.error("Failed to add review:", err);

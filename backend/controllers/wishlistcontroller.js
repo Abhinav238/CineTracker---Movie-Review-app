@@ -6,7 +6,7 @@ exports.getWishlist = (req, res) => {
         "SELECT * FROM wishlist WHERE user_id = ?",
         [req.user.id],
         (err, results) => {
-            if (err) return res.json({ message: "Failed to load wishlist" });
+            if (err) return res.status(500).json({ message: "Failed to load wishlist" });
             res.json({ wishlist: results });
         }
     );
@@ -17,7 +17,7 @@ exports.toggleWishlist = (req, res) => {
     const userId = req.user.id;
 
     if (!movieId || !movieTitle) {
-        return res.status(400).json({ message: "Movie details are required" });
+        return res.status(400).json({ message: "Movie details are required." });
     }
 
     db.query(
@@ -62,8 +62,9 @@ exports.removeFromWishlist = (req, res) => {
     db.query(
         "DELETE FROM wishlist WHERE user_id = ? AND movie_id = ?",
         [req.user.id, req.params.movieId],
-        (err) => {
-            if (err) return res.json({ message: "Failed to remove" });
+        (err, result) => {
+            if (err) return res.status(500).json({ message: "Failed to remove movie." });
+            if (result.affectedRows === 0) return res.status(404).json({ message: "Movie was not in your wishlist." });
             res.json({ message: "Movie removed from wishlist" });
         }
     );
